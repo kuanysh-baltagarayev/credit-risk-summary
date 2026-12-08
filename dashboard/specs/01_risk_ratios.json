@@ -11,7 +11,7 @@
   },
   "transform": [
     {
-      "filter": "datum.unit === 'share'"
+      "filter": "datum.unit === 'share' && datum.metric !== 'npl_coverage'"
     },
     {
       "calculate": "(datum.change_pp > 0 ? '+' : datum.change_pp < 0 ? '−' : '') + format(abs(datum.change_pp), '.2f') + ' п.п.'",

@@ -1,0 +1,181 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {
+    "text": "Ключевые метрики на последнюю дату среза",
+    "subtitle": "Изменение к первому срезу; зелёный — улучшение риска, красный — ухудшение"
+  },
+  "data": {
+    "url": "data/metrics_change.json"
+  },
+  "transform": [
+    {
+      "calculate": "datum.value_curr - datum.value_base",
+      "as": "d"
+    },
+    {
+      "calculate": "datum.d > 0 ? '▲ +' : datum.d < 0 ? '▼ −' : '■ '",
+      "as": "sgn"
+    },
+    {
+      "calculate": "datum.unit === 'share' ? format(datum.value_curr, '.2%') : datum.unit === 'kzt' ? format(datum.value_curr / 1e9, ',.1f') + ' млрд ₸' : format(datum.value_curr, ',.0f')",
+      "as": "val_txt"
+    },
+    {
+      "calculate": "'01.09: ' + (datum.unit === 'share' ? format(datum.value_base, '.2%') : datum.unit === 'kzt' ? format(datum.value_base / 1e9, ',.1f') + ' млрд ₸' : format(datum.value_base, ',.0f'))",
+      "as": "prev_txt"
+    },
+    {
+      "calculate": "datum.unit === 'share' ? datum.sgn + format(abs(datum.change_pp), '.2f') + ' п.п.' : datum.unit === 'kzt' ? datum.sgn + format(abs(datum.d) / 1e9, ',.1f') + ' млрд (' + (datum.d < 0 ? '−' : '+') + format(abs(datum.change_rel), '.1%') + ')' : datum.sgn + format(abs(datum.d), ',.0f')",
+      "as": "delta_txt"
+    },
+    {
+      "calculate": "(datum.metric === 'portfolio_kzt' || datum.unit === 'count' || (datum.unit === 'share' ? abs(datum.change_pp) < 0.05 : abs(datum.change_rel) < 0.005)) ? 'flat' : ((datum.d > 0) === (indexof(['par30_share','par90_share','npl_share','provisions_share','provisions_kzt','top10_concentration'], datum.metric) >= 0) ? 'bad' : 'good')",
+      "as": "tone"
+    }
+  ],
+  "facet": {
+    "field": "label",
+    "type": "nominal",
+    "sort": {
+      "field": "ord"
+    },
+    "header": {
+      "title": null,
+      "labels": false,
+      "labelExpr": "''",
+      "labelFontSize": 0,
+      "labelPadding": 0
+    }
+  },
+  "columns": 3,
+  "spacing": {
+    "row": 12,
+    "column": 12
+  },
+  "spec": {
+    "width": 250,
+    "height": 86,
+    "layer": [
+      {
+        "mark": {
+          "type": "text",
+          "align": "left",
+          "baseline": "top",
+          "fontSize": 12,
+          "color": "#666666",
+          "x": 14,
+          "y": 12
+        },
+        "encoding": {
+          "text": {
+            "field": "label"
+          }
+        }
+      },
+      {
+        "mark": {
+          "type": "text",
+          "align": "left",
+          "baseline": "top",
+          "fontSize": 22,
+          "fontWeight": 650,
+          "color": "#191919",
+          "x": 14,
+          "y": 30
+        },
+        "encoding": {
+          "text": {
+            "field": "val_txt"
+          }
+        }
+      },
+      {
+        "mark": {
+          "type": "text",
+          "align": "left",
+          "baseline": "top",
+          "fontSize": 12,
+          "fontWeight": 600,
+          "x": 14,
+          "y": 58
+        },
+        "encoding": {
+          "text": {
+            "field": "delta_txt"
+          },
+          "color": {
+            "field": "tone",
+            "type": "nominal",
+            "legend": null,
+            "scale": {
+              "domain": [
+                "good",
+                "bad",
+                "flat"
+              ],
+              "range": [
+                "#006c10",
+                "#b42318",
+                "#666666"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "mark": {
+          "type": "text",
+          "align": "left",
+          "baseline": "top",
+          "fontSize": 12,
+          "color": "#666666",
+          "x": 14,
+          "y": 74
+        },
+        "encoding": {
+          "text": {
+            "field": "prev_txt"
+          }
+        }
+      }
+    ]
+  },
+  "config": {
+    "font": "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "background": "#ffffff",
+    "view": {
+      "stroke": "rgba(11,11,11,0.10)",
+      "cornerRadius": 10,
+      "fill": "#ffffff"
+    },
+    "axis": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "gridColor": "#e7e7e7",
+      "domainColor": "#c2c2c2",
+      "tickColor": "#c2c2c2",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "title": {
+      "color": "#191919",
+      "subtitleColor": "#666666",
+      "fontSize": 14,
+      "subtitleFontSize": 11,
+      "anchor": "start",
+      "fontWeight": 600,
+      "offset": 10
+    },
+    "bar": {
+      "cornerRadiusEnd": 3
+    }
+  }
+}

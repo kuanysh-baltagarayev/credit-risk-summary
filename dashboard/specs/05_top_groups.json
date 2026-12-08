@@ -13,7 +13,16 @@
   },
   "transform": [
     {
-      "filter": "datum.report_date === '2026-10-01'"
+      "joinaggregate": [
+        {
+          "op": "max",
+          "field": "report_date",
+          "as": "last_date"
+        }
+      ]
+    },
+    {
+      "filter": "datum.report_date === datum.last_date"
     },
     {
       "calculate": "datum.exposure_kzt / 1e9",
@@ -25,7 +34,9 @@
       "field": "group_id",
       "type": "nominal",
       "sort": {
-        "field": "rank"
+        "field": "rank",
+        "op": "min",
+        "order": "ascending"
       },
       "title": null,
       "axis": {

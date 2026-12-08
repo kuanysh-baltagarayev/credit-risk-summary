@@ -2,13 +2,15 @@
 # Витрина уже без списанных кредитов и дублей, суммы пересчитаны в тенге
 # по курсу на дату среза — см. sql/02_reporting.sql.
 #
-# Доли считаются как отношение сумм, а не как avg по строкам:
-#   PAR30 = par30_kzt / portfolio_kzt, PAR90 = par90_kzt / portfolio_kzt,
-#   NPL   = npl_kzt   / portfolio_kzt, покрытие = provisions_kzt / portfolio_kzt.
-# Готовые доли и концентрация top-10 групп — в модели portfolio_metrics.yml.
+# Типы мер ограничены sum/avg/count, поэтому доли задаются как отношение
+# двух мер-сумм (avg по флагам дал бы долю по числу кредитов, а не по сумме):
+#   PAR30 = par30_kzt / portfolio_kzt
+#   PAR90 = par90_kzt / portfolio_kzt
+#   NPL   = npl_kzt   / portfolio_kzt
+# Концентрация top-10 групп не выражается мерой над кредитами (нужен ранг
+# групп) — она считается во вьюхе reporting.v_portfolio_metrics.
 
 model: loan_portfolio
-label: Кредитный портфель
 source: reporting.v_loan_snapshot
 
 dimensions:

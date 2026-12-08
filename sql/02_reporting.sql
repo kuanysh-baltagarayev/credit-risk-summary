@@ -4,7 +4,8 @@
 -- Зависит от raw.portfolio, raw.fx (01_raw.sql).
 --
 -- Определения (из ТЗ):
---   портфель   = Σ principal_outstanding в KZT по курсу НА ДАТУ СРЕЗА, без списанных;
+--   портфель   = Σ principal_outstanding в KZT по курсу НА ДАТУ СРЕЗА, без списанных
+--                (списание необратимо: списанный ранее кредит не возвращается);
 --   PAR30/90   = доля портфеля с DPD > 30 / > 90;
 --   NPL        = доля портфеля с DPD > 90 ИЛИ restructured = 1;
 --   провизии   = остаток × ставка: NPL → 50%, DPD 31–90 → 10%, иначе (DPD 0–30) → 1%;
@@ -62,7 +63,17 @@ WITH base AS (
         ORDER BY r.rate_date DESC
         LIMIT 1
     ) fx ON TRUE
+    -- Списание необратимо (МСФО 9: прекращение признания): кредит, списанный
+    -- на этом ИЛИ любом более раннем срезе, в портфель не входит, даже если
+    -- на текущем срезе флаг written_off сброшен (в данных таких 23 кредита).
     WHERE NOT l.is_written_off
+      AND NOT EXISTS (
+          SELECT 1
+          FROM reporting.v_loan_rows w
+          WHERE w.loan_id = l.loan_id
+            AND w.report_date < l.report_date
+            AND w.is_written_off
+      )
 ),
 flags AS (
     SELECT b.*,
@@ -169,7 +180,9 @@ SELECT a.report_date,
        a.provisions_kzt,
        a.provisions_kzt / a.portfolio_kzt AS provisions_share,
        t.top10_groups_kzt,
-       t.top10_groups_kzt / a.portfolio_kzt AS top10_concentration
+       t.top10_groups_kzt / a.portfolio_kzt AS top10_concentration,
+       -- покрытие NPL резервами (все провизии / NPL) — стандартная метрика комитета
+       a.provisions_kzt / nullif(a.npl_kzt, 0) AS npl_coverage
 FROM agg a
 JOIN top10 t USING (report_date);
 
@@ -194,7 +207,8 @@ long AS (
         (5, 'provisions_kzt',      'Провизии, ₸',             'kzt',   m.provisions_kzt),
         (6, 'provisions_share',    'Провизии / портфель',     'share', m.provisions_share),
         (7, 'top10_concentration', 'Концентрация top-10 групп','share', m.top10_concentration),
-        (8, 'loans',               'Кредитов, шт.',           'count', m.loans::numeric)
+        (8, 'loans',               'Кредитов, шт.',           'count', m.loans::numeric),
+        (9, 'npl_coverage',        'Покрытие NPL резервами',  'share', m.npl_coverage)
     ) AS v(ord, metric, label, unit, value)
 )
 SELECT p.ord,
@@ -215,7 +229,7 @@ JOIN long p ON p.report_date = b.base_date
 JOIN long c ON c.report_date = b.curr_date AND c.metric = p.metric;
 
 -- ---------------------------------------------------------------------
--- Разрезы по отрасли и программе (одна вьюха, dimension = sector|program).
+-- Разрезы по отрасли, программе и валюте (одна вьюха, dimension = sector|program|currency).
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW reporting.v_metrics_by_dimension AS
 WITH unioned AS (
@@ -224,6 +238,10 @@ WITH unioned AS (
     FROM reporting.v_loan_snapshot
     UNION ALL
     SELECT report_date, 'program', program,
+           principal_kzt, par30_kzt, par90_kzt, npl_kzt, provision_kzt
+    FROM reporting.v_loan_snapshot
+    UNION ALL
+    SELECT report_date, 'currency', currency,
            principal_kzt, par30_kzt, par90_kzt, npl_kzt, provision_kzt
     FROM reporting.v_loan_snapshot
 ),
@@ -282,8 +300,22 @@ SELECT 'borrower_in_multiple_groups', 'error', count(*)
 FROM (SELECT borrower_id FROM reporting.v_loan_rows
       GROUP BY 1 HAVING count(DISTINCT group_id) > 1) b
 UNION ALL
--- списание необратимо, а в данных кредит «оживает» на следующем срезе
-SELECT 'written_off_reinstated', 'warn', count(*)
+-- пустые обязательные поля: такая строка иначе молча выпала бы из витрины
+-- (NOT NULL = NULL) или из флагов риска
+SELECT 'null_required_fields', 'error', count(*)
+FROM reporting.v_loan_rows
+WHERE report_date IS NULL OR loan_id IS NULL OR group_id IS NULL OR currency IS NULL
+   OR principal_outstanding IS NULL OR days_past_due IS NULL
+   OR is_restructured IS NULL OR is_written_off IS NULL
+UNION ALL
+-- два разных курса на одну дату: джойн взял бы случайный
+SELECT 'fx_conflicting_rates', 'error', count(*)
+FROM (SELECT rate_date, currency FROM reporting.v_fx_rates
+      GROUP BY 1, 2 HAVING count(*) > 1) f
+UNION ALL
+-- списание необратимо, а в данных кредит «оживает» на следующем срезе;
+-- витрина такие кредиты исключает (см. v_loan_snapshot)
+SELECT 'written_off_reinstated_excluded', 'warn', count(*)
 FROM reporting.v_loan_rows a
 JOIN reporting.v_loan_rows b
   ON b.loan_id = a.loan_id AND b.report_date > a.report_date
@@ -303,7 +335,8 @@ WHERE a.days_past_due > 90 AND b.days_past_due = 0 AND NOT b.is_restructured;
 
 -- ---------------------------------------------------------------------
 -- Миграция по корзинам просрочки между соседними срезами (roll rates).
--- Списанные на следующем срезе попадают в to_bucket = 'written_off'.
+-- Списанные на следующем срезе попадают в to_bucket = 'written_off',
+-- отсутствующие в следующем срезе (погашены/выбыли) — в 'closed'.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW reporting.v_dpd_migration AS
 WITH dates AS (
@@ -313,7 +346,8 @@ WITH dates AS (
 SELECT a.report_date                              AS from_date,
        d.next_date                                AS to_date,
        a.dpd_bucket                               AS from_bucket,
-       CASE WHEN n.is_written_off THEN 'written_off'
+       CASE WHEN n.loan_id IS NULL THEN 'closed'
+            WHEN n.is_written_off THEN 'written_off'
             ELSE b.dpd_bucket END                 AS to_bucket,
        count(*)                                   AS loans,
        sum(a.principal_kzt)                       AS from_portfolio_kzt,
@@ -321,6 +355,38 @@ SELECT a.report_date                              AS from_date,
            OVER (PARTITION BY a.report_date, a.dpd_bucket) AS roll_share
 FROM reporting.v_loan_snapshot a
 JOIN dates d ON d.report_date = a.report_date AND d.next_date IS NOT NULL
-JOIN reporting.v_loan_rows n ON n.loan_id = a.loan_id AND n.report_date = d.next_date
+LEFT JOIN reporting.v_loan_rows n ON n.loan_id = a.loan_id AND n.report_date = d.next_date
 LEFT JOIN reporting.v_loan_snapshot b ON b.loan_id = a.loan_id AND b.report_date = d.next_date
 GROUP BY 1, 2, 3, 4;
+
+-- ---------------------------------------------------------------------
+-- Чувствительность: что если остаток после даты погашения — это просрочка.
+-- В данных у ~18% кредитов срок погашения прошёл, остаток есть, а DPD = 0.
+-- Официальные метрики считаются по days_past_due (как в определении); эта
+-- вьюха показывает, какими они были бы, если считать просрочку от даты
+-- погашения: dpd_alt = max(days_past_due, report_date − maturity_date).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE VIEW reporting.v_matured_sensitivity AS
+WITH s AS (
+    SELECT report_date,
+           principal_kzt,
+           maturity_date < report_date AND days_past_due = 0 AS is_matured_dpd0,
+           greatest(days_past_due,
+                    CASE WHEN maturity_date < report_date
+                         THEN report_date - maturity_date ELSE 0 END) AS dpd_alt,
+           is_restructured,
+           par30_kzt, par90_kzt, npl_kzt
+    FROM reporting.v_loan_snapshot
+)
+SELECT report_date,
+       count(*) FILTER (WHERE is_matured_dpd0)                       AS matured_dpd0_loans,
+       sum(principal_kzt) FILTER (WHERE is_matured_dpd0)             AS matured_dpd0_kzt,
+       sum(principal_kzt) FILTER (WHERE is_matured_dpd0) / sum(principal_kzt) AS matured_dpd0_share,
+       sum(par30_kzt) / sum(principal_kzt)                           AS par30_share,
+       sum(principal_kzt) FILTER (WHERE dpd_alt > 30) / sum(principal_kzt) AS par30_share_alt,
+       sum(par90_kzt) / sum(principal_kzt)                           AS par90_share,
+       sum(principal_kzt) FILTER (WHERE dpd_alt > 90) / sum(principal_kzt) AS par90_share_alt,
+       sum(npl_kzt) / sum(principal_kzt)                             AS npl_share,
+       sum(principal_kzt) FILTER (WHERE dpd_alt > 90 OR is_restructured) / sum(principal_kzt) AS npl_share_alt
+FROM s
+GROUP BY report_date;

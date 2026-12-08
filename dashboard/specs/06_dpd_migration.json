@@ -40,14 +40,15 @@
         "1-30",
         "31-90",
         "90+",
-        "written_off"
+        "written_off",
+        "closed"
       ],
       "axis": {
         "orient": "top",
         "labelAngle": 0,
         "domain": false,
         "ticks": false,
-        "labelExpr": "datum.value === 'written_off' ? 'списан' : datum.value"
+        "labelExpr": "datum.value === 'written_off' ? 'списан' : datum.value === 'closed' ? 'выбыл' : datum.value"
       }
     }
   },

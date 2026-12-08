@@ -22,6 +22,8 @@ ok = True
 models = {}
 for f in sorted((ROOT / "semantic").glob("*.yml")):
     m = yaml.safe_load(f.read_text(encoding="utf-8"))
+    # строго формат команды: никаких лишних ключей
+    assert set(m) == {"model", "source", "dimensions", "measures"}, f"{f.name}: ключи {set(m)}"
     models[m["model"]] = m
     schema, view = m["source"].split(".")
     cols = set(psql(f"SELECT json_agg(column_name) FROM information_schema.columns "
@@ -29,11 +31,11 @@ for f in sorted((ROOT / "semantic").glob("*.yml")):
     if not cols:
         print(f"BAD {f.name}: source {m['source']} не найден"); ok = False; continue
     for d in m["dimensions"]:
-        assert {"name", "column", "type", "label"} <= d.keys(), d
+        assert set(d) == {"name", "column", "type", "label"}, d
         if d["column"] not in cols:
             print(f"BAD {f.name}: dimension {d['name']} → нет колонки {d['column']}"); ok = False
     for me in m["measures"]:
-        assert {"name", "column", "type", "format", "label"} <= me.keys(), me
+        assert set(me) == {"name", "column", "type", "format", "label"}, me
         assert me["type"] in AGG, me
         if me["column"] not in cols:
             print(f"BAD {f.name}: measure {me['name']} → нет колонки {me['column']}"); ok = False

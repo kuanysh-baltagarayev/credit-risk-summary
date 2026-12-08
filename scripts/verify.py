@@ -21,13 +21,20 @@ for r in csv.DictReader(open(ROOT / "data/portfolio.csv", encoding="utf-8")):
     seen.add(key)
     rows.append(r)
 
+# Списание необратимо: дата первого списания по каждому кредиту.
+first_wo = {}
+for r in rows:
+    if r["written_off"] == "1":
+        d = r["report_date"]
+        first_wo[r["loan_id"]] = min(d, first_wo.get(r["loan_id"], d))
+
 calc = {}
 for date in sorted({r["report_date"] for r in rows}):
     port = par30 = par90 = npl = prov = Decimal(0)
     groups = defaultdict(Decimal)
     n = 0
     for r in rows:
-        if r["report_date"] != date or r["written_off"] == "1":
+        if r["report_date"] != date or first_wo.get(r["loan_id"], "9999") <= date:
             continue
         rate = Decimal(1) if r["currency"] == "KZT" else fx[(date, r["currency"])]
         amt = (Decimal(r["principal_outstanding"]) * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -44,7 +51,8 @@ for date in sorted({r["report_date"] for r in rows}):
     top10 = sum(sorted(groups.values(), reverse=True)[:10])
     calc[date] = dict(loans=n, portfolio_kzt=port, par30_share=par30 / port,
                       par90_share=par90 / port, npl_share=npl / port,
-                      provisions_kzt=prov, top10_concentration=top10 / port)
+                      provisions_kzt=prov, top10_concentration=top10 / port,
+                      npl_coverage=prov / npl)
 
 out = subprocess.run(
     ["docker", "exec", "-i", "risk-pg", "psql", "-U", "postgres", "-d", "risk", "-At", "-c",
