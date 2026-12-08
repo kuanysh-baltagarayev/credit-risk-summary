@@ -1,0 +1,194 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {
+    "text": "Риск-метрики: 01.09 → 01.10.2026",
+    "subtitle": "Доля портфеля, %. Справа — изменение в п.п."
+  },
+  "width": 330,
+  "height": 220,
+  "data": {
+    "url": "data/metrics_change.json"
+  },
+  "transform": [
+    {
+      "filter": "datum.unit === 'share'"
+    },
+    {
+      "calculate": "(datum.change_pp > 0 ? '+' : datum.change_pp < 0 ? '−' : '') + format(abs(datum.change_pp), '.2f') + ' п.п.'",
+      "as": "delta"
+    },
+    {
+      "fold": [
+        "value_base",
+        "value_curr"
+      ],
+      "as": [
+        "which",
+        "value"
+      ]
+    },
+    {
+      "calculate": "datum.which === 'value_base' ? '01.09.2026' : '01.10.2026'",
+      "as": "date"
+    }
+  ],
+  "encoding": {
+    "y": {
+      "field": "label",
+      "type": "nominal",
+      "title": null,
+      "sort": {
+        "field": "ord"
+      },
+      "axis": {
+        "labelFontSize": 12,
+        "labelColor": "#191919",
+        "domain": false,
+        "ticks": false,
+        "labelPadding": 8
+      }
+    }
+  },
+  "layer": [
+    {
+      "mark": {
+        "type": "rule",
+        "color": "#c2c2c2",
+        "strokeWidth": 2
+      },
+      "encoding": {
+        "x": {
+          "aggregate": "min",
+          "field": "value"
+        },
+        "x2": {
+          "aggregate": "max",
+          "field": "value"
+        }
+      }
+    },
+    {
+      "mark": {
+        "type": "point",
+        "filled": true,
+        "size": 140,
+        "opacity": 1,
+        "stroke": "#ffffff",
+        "strokeWidth": 2
+      },
+      "encoding": {
+        "x": {
+          "field": "value",
+          "type": "quantitative",
+          "title": null,
+          "axis": {
+            "format": ".0%",
+            "tickCount": 6
+          }
+        },
+        "color": {
+          "field": "date",
+          "type": "nominal",
+          "title": "Дата среза",
+          "scale": {
+            "domain": [
+              "01.09.2026",
+              "01.10.2026"
+            ],
+            "range": [
+              "#84b9f3",
+              "#1b64be"
+            ]
+          },
+          "legend": {
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "label",
+            "title": "Метрика"
+          },
+          {
+            "field": "date",
+            "title": "Дата"
+          },
+          {
+            "field": "value",
+            "title": "Значение",
+            "format": ".2%"
+          },
+          {
+            "field": "delta",
+            "title": "Изменение"
+          }
+        ]
+      }
+    },
+    {
+      "transform": [
+        {
+          "filter": "datum.which === 'value_curr'"
+        }
+      ],
+      "mark": {
+        "type": "text",
+        "align": "left",
+        "dx": 0,
+        "fontSize": 11,
+        "color": "#191919"
+      },
+      "encoding": {
+        "x": {
+          "value": 340
+        },
+        "text": {
+          "field": "delta"
+        }
+      }
+    }
+  ],
+  "config": {
+    "font": "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "background": "#ffffff",
+    "view": {
+      "stroke": null
+    },
+    "axis": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "gridColor": "#e7e7e7",
+      "domainColor": "#c2c2c2",
+      "tickColor": "#c2c2c2",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "title": {
+      "color": "#191919",
+      "subtitleColor": "#666666",
+      "fontSize": 14,
+      "subtitleFontSize": 11,
+      "anchor": "start",
+      "fontWeight": 600,
+      "offset": 10
+    },
+    "bar": {
+      "cornerRadiusEnd": 3
+    }
+  },
+  "padding": {
+    "left": 5,
+    "top": 5,
+    "bottom": 5,
+    "right": 70
+  }
+}

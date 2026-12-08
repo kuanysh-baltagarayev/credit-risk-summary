@@ -1,0 +1,10 @@
+[{"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"0","to_bucket":"0","loans":1560,"from_portfolio_kzt":381738627703.30,"roll_share":0.95284569107610781753}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"0","to_bucket":"1-30","loans":73,"from_portfolio_kzt":18891433678.60,"roll_share":0.04715430892389218247}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"1-30","to_bucket":"0","loans":45,"from_portfolio_kzt":12187068345.81,"roll_share":0.32500008311059151198}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"1-30","to_bucket":"31-90","loans":81,"from_portfolio_kzt":25311593898.11,"roll_share":0.67499991688940848802}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"31-90","to_bucket":"0","loans":49,"from_portfolio_kzt":20225416749.30,"roll_share":0.69919615448203067560}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"31-90","to_bucket":"31-90","loans":24,"from_portfolio_kzt":3997398266.32,"roll_share":0.13819074931253586380}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"31-90","to_bucket":"90+","loans":28,"from_portfolio_kzt":4703855446.81,"roll_share":0.16261309620543346060}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"90+","to_bucket":"0","loans":53,"from_portfolio_kzt":15291278044.14,"roll_share":0.49171520260827448299}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"90+","to_bucket":"90+","loans":56,"from_portfolio_kzt":14743115456.43,"roll_share":0.47408816861542958137}, 
+ {"from_date":"2026-09-01","to_date":"2026-10-01","from_bucket":"90+","to_bucket":"written_off","loans":6,"from_portfolio_kzt":1063441105.78,"roll_share":0.03419662877629593564}]

@@ -1,0 +1,13 @@
+[{"report_date":"2026-09-01","dpd_bucket":"0","is_restructured":false,"portfolio_kzt":377525053933.48,"loans":1542}, 
+ {"report_date":"2026-09-01","dpd_bucket":"0","is_restructured":true,"portfolio_kzt":23105007448.42,"loans":91}, 
+ {"report_date":"2026-09-01","dpd_bucket":"1-30","is_restructured":false,"portfolio_kzt":32666144221.68,"loans":124}, 
+ {"report_date":"2026-09-01","dpd_bucket":"1-30","is_restructured":true,"portfolio_kzt":4832518022.24,"loans":2}, 
+ {"report_date":"2026-09-01","dpd_bucket":"31-90","is_restructured":false,"portfolio_kzt":28926670462.43,"loans":101}, 
+ {"report_date":"2026-09-01","dpd_bucket":"90+","is_restructured":false,"portfolio_kzt":31097834606.35,"loans":115}, 
+ {"report_date":"2026-10-01","dpd_bucket":"0","is_restructured":false,"portfolio_kzt":389894665759.42,"loans":1629}, 
+ {"report_date":"2026-10-01","dpd_bucket":"0","is_restructured":true,"portfolio_kzt":26506531989.95,"loans":88}, 
+ {"report_date":"2026-10-01","dpd_bucket":"1-30","is_restructured":false,"portfolio_kzt":17989212859.80,"loans":69}, 
+ {"report_date":"2026-10-01","dpd_bucket":"1-30","is_restructured":true,"portfolio_kzt":234982006.00,"loans":4}, 
+ {"report_date":"2026-10-01","dpd_bucket":"31-90","is_restructured":false,"portfolio_kzt":28257608711.68,"loans":104}, 
+ {"report_date":"2026-10-01","dpd_bucket":"31-90","is_restructured":true,"portfolio_kzt":152521051.00,"loans":1}, 
+ {"report_date":"2026-10-01","dpd_bucket":"90+","is_restructured":false,"portfolio_kzt":21639248455.10,"loans":97}]

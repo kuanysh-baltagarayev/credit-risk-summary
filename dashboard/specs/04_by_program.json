@@ -1,0 +1,403 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {
+    "text": "Разрез по программам",
+    "subtitle": "Портфель, PAR30 и NPL на обе даты; наведите на столбец — все метрики"
+  },
+  "data": {
+    "url": "data/by_dimension.json"
+  },
+  "transform": [
+    {
+      "filter": "datum.dimension === 'program'"
+    },
+    {
+      "calculate": "slice(datum.report_date,8,10)+'.'+slice(datum.report_date,5,7)+'.'+slice(datum.report_date,0,4)",
+      "as": "date"
+    },
+    {
+      "calculate": "datum.portfolio_kzt / 1e9",
+      "as": "bn"
+    }
+  ],
+  "spacing": 18,
+  "hconcat": [
+    {
+      "width": 190,
+      "height": {
+        "step": 11
+      },
+      "title": {
+        "text": "Портфель, млрд ₸",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#191919"
+      },
+      "mark": {
+        "type": "bar",
+        "height": {
+          "band": 0.9
+        }
+      },
+      "encoding": {
+        "y": {
+          "field": "dimension_value",
+          "type": "nominal",
+          "title": null,
+          "sort": {
+            "field": "portfolio_kzt",
+            "op": "sum",
+            "order": "descending"
+          },
+          "axis": {
+            "labelColor": "#191919",
+            "labelFontSize": 12,
+            "domain": false,
+            "ticks": false,
+            "labelLimit": 220
+          }
+        },
+        "yOffset": {
+          "field": "date",
+          "sort": [
+            "01.09.2026",
+            "01.10.2026"
+          ]
+        },
+        "x": {
+          "field": "bn",
+          "type": "quantitative",
+          "title": null,
+          "axis": {
+            "format": ",.0f",
+            "tickCount": 4
+          }
+        },
+        "color": {
+          "field": "date",
+          "type": "nominal",
+          "title": "Дата среза",
+          "scale": {
+            "domain": [
+              "01.09.2026",
+              "01.10.2026"
+            ],
+            "range": [
+              "#84b9f3",
+              "#1b64be"
+            ]
+          },
+          "legend": {
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "dimension_value",
+            "title": "Программа"
+          },
+          {
+            "field": "date",
+            "title": "Дата"
+          },
+          {
+            "field": "bn",
+            "title": "Портфель, млрд ₸",
+            "format": ",.1f"
+          },
+          {
+            "field": "share_of_portfolio",
+            "title": "Доля портфеля",
+            "format": ".1%"
+          },
+          {
+            "field": "par30_share",
+            "title": "PAR30",
+            "format": ".1%"
+          },
+          {
+            "field": "par90_share",
+            "title": "PAR90",
+            "format": ".1%"
+          },
+          {
+            "field": "npl_share",
+            "title": "NPL",
+            "format": ".1%"
+          },
+          {
+            "field": "provisions_kzt",
+            "title": "Провизии, ₸",
+            "format": ",.0f"
+          },
+          {
+            "field": "loans",
+            "title": "Кредитов"
+          }
+        ]
+      }
+    },
+    {
+      "width": 190,
+      "height": {
+        "step": 11
+      },
+      "title": {
+        "text": "PAR30",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#191919"
+      },
+      "mark": {
+        "type": "bar",
+        "height": {
+          "band": 0.9
+        }
+      },
+      "encoding": {
+        "y": {
+          "field": "dimension_value",
+          "type": "nominal",
+          "title": null,
+          "sort": {
+            "field": "portfolio_kzt",
+            "op": "sum",
+            "order": "descending"
+          },
+          "axis": null
+        },
+        "yOffset": {
+          "field": "date",
+          "sort": [
+            "01.09.2026",
+            "01.10.2026"
+          ]
+        },
+        "x": {
+          "field": "par30_share",
+          "type": "quantitative",
+          "title": null,
+          "axis": {
+            "format": ".0%",
+            "tickCount": 4
+          }
+        },
+        "color": {
+          "field": "date",
+          "type": "nominal",
+          "title": "Дата среза",
+          "scale": {
+            "domain": [
+              "01.09.2026",
+              "01.10.2026"
+            ],
+            "range": [
+              "#84b9f3",
+              "#1b64be"
+            ]
+          },
+          "legend": {
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "dimension_value",
+            "title": "Программа"
+          },
+          {
+            "field": "date",
+            "title": "Дата"
+          },
+          {
+            "field": "bn",
+            "title": "Портфель, млрд ₸",
+            "format": ",.1f"
+          },
+          {
+            "field": "share_of_portfolio",
+            "title": "Доля портфеля",
+            "format": ".1%"
+          },
+          {
+            "field": "par30_share",
+            "title": "PAR30",
+            "format": ".1%"
+          },
+          {
+            "field": "par90_share",
+            "title": "PAR90",
+            "format": ".1%"
+          },
+          {
+            "field": "npl_share",
+            "title": "NPL",
+            "format": ".1%"
+          },
+          {
+            "field": "provisions_kzt",
+            "title": "Провизии, ₸",
+            "format": ",.0f"
+          },
+          {
+            "field": "loans",
+            "title": "Кредитов"
+          }
+        ]
+      }
+    },
+    {
+      "width": 190,
+      "height": {
+        "step": 11
+      },
+      "title": {
+        "text": "NPL",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "color": "#191919"
+      },
+      "mark": {
+        "type": "bar",
+        "height": {
+          "band": 0.9
+        }
+      },
+      "encoding": {
+        "y": {
+          "field": "dimension_value",
+          "type": "nominal",
+          "title": null,
+          "sort": {
+            "field": "portfolio_kzt",
+            "op": "sum",
+            "order": "descending"
+          },
+          "axis": null
+        },
+        "yOffset": {
+          "field": "date",
+          "sort": [
+            "01.09.2026",
+            "01.10.2026"
+          ]
+        },
+        "x": {
+          "field": "npl_share",
+          "type": "quantitative",
+          "title": null,
+          "axis": {
+            "format": ".0%",
+            "tickCount": 4
+          }
+        },
+        "color": {
+          "field": "date",
+          "type": "nominal",
+          "title": "Дата среза",
+          "scale": {
+            "domain": [
+              "01.09.2026",
+              "01.10.2026"
+            ],
+            "range": [
+              "#84b9f3",
+              "#1b64be"
+            ]
+          },
+          "legend": {
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "dimension_value",
+            "title": "Программа"
+          },
+          {
+            "field": "date",
+            "title": "Дата"
+          },
+          {
+            "field": "bn",
+            "title": "Портфель, млрд ₸",
+            "format": ",.1f"
+          },
+          {
+            "field": "share_of_portfolio",
+            "title": "Доля портфеля",
+            "format": ".1%"
+          },
+          {
+            "field": "par30_share",
+            "title": "PAR30",
+            "format": ".1%"
+          },
+          {
+            "field": "par90_share",
+            "title": "PAR90",
+            "format": ".1%"
+          },
+          {
+            "field": "npl_share",
+            "title": "NPL",
+            "format": ".1%"
+          },
+          {
+            "field": "provisions_kzt",
+            "title": "Провизии, ₸",
+            "format": ",.0f"
+          },
+          {
+            "field": "loans",
+            "title": "Кредитов"
+          }
+        ]
+      }
+    }
+  ],
+  "resolve": {
+    "scale": {
+      "y": "shared"
+    }
+  },
+  "config": {
+    "font": "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "background": "#ffffff",
+    "view": {
+      "stroke": null
+    },
+    "axis": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "gridColor": "#e7e7e7",
+      "domainColor": "#c2c2c2",
+      "tickColor": "#c2c2c2",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "title": {
+      "color": "#191919",
+      "subtitleColor": "#666666",
+      "fontSize": 14,
+      "subtitleFontSize": 11,
+      "anchor": "start",
+      "fontWeight": 600,
+      "offset": 10
+    },
+    "bar": {
+      "cornerRadiusEnd": 3
+    }
+  }
+}

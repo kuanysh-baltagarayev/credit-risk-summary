@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Риск-сводка кредитного портфеля</title>
+<script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+<style>
+  :root {
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --hair: rgba(11,11,11,0.10); --good: #006c10; --bad: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--ink-2); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+  .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 14px 16px; }
+  .kpi .lbl { color: var(--ink-2); font-size: 12px; }
+  .kpi .val { font-size: 22px; white-space: nowrap; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .prev { color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .kpi .delta { font-size: 12px; font-weight: 600; }
+  .delta.good { color: var(--good); } .delta.bad { color: var(--bad); } .delta.flat { color: var(--ink-2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .card.wide { grid-column: 1 / -1; }
+  .note { margin-top: 16px; background: #fff8e6; border: 1px solid #f5d48a; border-radius: 10px; padding: 12px 16px; font-size: 13px; }
+  .note b { font-weight: 600; }
+  footer { margin-top: 20px; color: var(--ink-2); font-size: 12px; }
+  .vega-embed summary { opacity: 0.4; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Риск-сводка кредитного портфеля</h1>
+    <p>Срезы 01.09.2026 и 01.10.2026 · суммы в тенге по курсу на дату среза · без списанных кредитов · источник: <code>reporting.*</code></p>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Ключевые метрики"></section>
+
+  <section class="grid">
+    <div class="card" id="c1"></div>
+    <div class="card" id="c2"></div>
+    <div class="card wide" id="c3"></div>
+    <div class="card wide" id="c4"></div>
+    <div class="card" id="c5"></div>
+    <div class="card" id="c6"></div>
+  </section>
+
+  <div class="note" id="dq">
+    <b>Качество данных.</b> Из исходника убрано 60 точных дублей строк. 23 кредита, списанные на 01.09,
+    на 01.10 снова числятся несписанными (по определению вошли в портфель 01.10); 53 кредита за месяц перешли
+    из просрочки 90+ сразу в 0 без реструктуризации; у ~18% кредитов на каждую дату срок погашения уже прошёл, а просрочка 0.
+    Подробности — <code>reporting.v_dq_checks</code> и README.
+  </div>
+  <footer>Спеки Vega-Lite: <code>dashboard/specs/*.json</code> · данные: <code>dashboard/data/*.json</code> (выгрузка <code>scripts/export_dashboard_data.sh</code>)</footer>
+</main>
+
+<script>
+const RU = { decimal: ",", thousands: " ", grouping: [3], currency: ["", " ₸"] };
+const opts = { actions: { export: true, source: true, compiled: false, editor: true }, renderer: "svg", formatLocale: RU };
+const charts = [
+  ["#c1", "specs/01_risk_ratios.json"],
+  ["#c2", "specs/02_dpd_structure.json"],
+  ["#c3", "specs/03_by_sector.json"],
+  ["#c4", "specs/04_by_program.json"],
+  ["#c5", "specs/05_top_groups.json"],
+  ["#c6", "specs/06_dpd_migration.json"],
+];
+const rendered = charts.map(([el, url]) => vegaEmbed(el, url, opts).catch(e => {
+  document.querySelector(el).textContent = "Не удалось загрузить " + url + ": " + e.message;
+}));
+
+// KPI-плитки — из той же выгрузки reporting.v_metrics_change
+const nf = (d) => new Intl.NumberFormat("ru-RU", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (v, unit) => unit === "share" ? nf(2).format(v * 100) + "%"
+                      : unit === "kzt" ? nf(1).format(v / 1e9) + " млрд ₸"
+                      : nf(0).format(v);
+// для каких метрик рост — плохо
+const upIsBad = { par30_share: 1, par90_share: 1, npl_share: 1, provisions_share: 1, provisions_kzt: 1, top10_concentration: 1 };
+fetch("data/metrics_change.json").then(r => r.json()).then(rows => {
+  document.getElementById("kpis").innerHTML = rows.map(r => {
+    const d = r.value_curr - r.value_base;
+    const sign = d > 0 ? "+" : d < 0 ? "−" : "";
+    const dtxt = r.unit === "share" ? sign + nf(2).format(Math.abs(r.change_pp)) + " п.п."
+               : r.unit === "kzt" ? sign + nf(1).format(Math.abs(d) / 1e9) + " млрд (" + sign + nf(1).format(Math.abs(r.change_rel) * 100) + "%)"
+               : sign + nf(0).format(Math.abs(d));
+    const cls = (r.metric === "portfolio_kzt" || r.unit === "count") ? "flat" : Math.abs(r.unit === "share" ? r.change_pp : r.change_rel) < 0.05 ? "flat"
+              : (d > 0) === !!upIsBad[r.metric] ? "bad" : "good";
+    const arrow = d > 0 ? "▲" : d < 0 ? "▼" : "■";
+    return `<div class="kpi"><div class="lbl">${r.label}</div>
+      <div class="val">${fmt(r.value_curr, r.unit)}</div>
+      <div class="delta ${r.unit === "count" ? "flat" : cls}">${arrow} ${dtxt}</div>
+      <div class="prev">01.09: ${fmt(r.value_base, r.unit)}</div></div>`;
+  }).join("");
+});
+Promise.all(rendered).then(() => document.body.dataset.ready = "1");
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {
+    "text": "Концентрация: 10 крупнейших групп на 01.10.2026",
+    "subtitle": "Доля в портфеле; подпись — экспозиция, млрд ₸; цвет — худший статус кредитов группы"
+  },
+  "width": 380,
+  "height": {
+    "step": 22
+  },
+  "data": {
+    "url": "data/top_groups.json"
+  },
+  "transform": [
+    {
+      "filter": "datum.report_date === '2026-10-01'"
+    },
+    {
+      "calculate": "datum.exposure_kzt / 1e9",
+      "as": "bn"
+    }
+  ],
+  "encoding": {
+    "y": {
+      "field": "group_id",
+      "type": "nominal",
+      "sort": {
+        "field": "rank"
+      },
+      "title": null,
+      "axis": {
+        "labelColor": "#191919",
+        "domain": false,
+        "ticks": false
+      }
+    }
+  },
+  "layer": [
+    {
+      "mark": {
+        "type": "bar",
+        "height": {
+          "band": 0.72
+        }
+      },
+      "encoding": {
+        "x": {
+          "field": "share_of_portfolio",
+          "type": "quantitative",
+          "title": null,
+          "axis": {
+            "format": ".1%",
+            "tickCount": 5
+          }
+        },
+        "color": {
+          "field": "risk_status",
+          "type": "nominal",
+          "title": "Статус",
+          "scale": {
+            "domain": [
+              "без просрочки > 30",
+              "просрочка > 30",
+              "есть NPL"
+            ],
+            "range": [
+              "#0aac23",
+              "#f18a59",
+              "#dc3c3d"
+            ]
+          },
+          "legend": {
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "rank",
+            "title": "Ранг"
+          },
+          {
+            "field": "group_id",
+            "title": "Группа"
+          },
+          {
+            "field": "bn",
+            "title": "Экспозиция, млрд ₸",
+            "format": ",.2f"
+          },
+          {
+            "field": "share_of_portfolio",
+            "title": "Доля портфеля",
+            "format": ".2%"
+          },
+          {
+            "field": "borrowers",
+            "title": "Заёмщиков"
+          },
+          {
+            "field": "loans",
+            "title": "Кредитов"
+          },
+          {
+            "field": "par30_kzt",
+            "title": "Просрочка > 30, ₸",
+            "format": ",.0f"
+          },
+          {
+            "field": "npl_kzt",
+            "title": "NPL, ₸",
+            "format": ",.0f"
+          },
+          {
+            "field": "risk_status",
+            "title": "Статус"
+          }
+        ]
+      }
+    },
+    {
+      "mark": {
+        "type": "text",
+        "align": "left",
+        "dx": 4,
+        "fontSize": 10,
+        "color": "#666666"
+      },
+      "encoding": {
+        "x": {
+          "field": "share_of_portfolio",
+          "type": "quantitative"
+        },
+        "text": {
+          "field": "bn",
+          "format": ",.1f"
+        }
+      }
+    }
+  ],
+  "config": {
+    "font": "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "background": "#ffffff",
+    "view": {
+      "stroke": null
+    },
+    "axis": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "gridColor": "#e7e7e7",
+      "domainColor": "#c2c2c2",
+      "tickColor": "#c2c2c2",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "title": {
+      "color": "#191919",
+      "subtitleColor": "#666666",
+      "fontSize": 14,
+      "subtitleFontSize": 11,
+      "anchor": "start",
+      "fontWeight": 600,
+      "offset": 10
+    },
+    "bar": {
+      "cornerRadiusEnd": 3
+    }
+  }
+}

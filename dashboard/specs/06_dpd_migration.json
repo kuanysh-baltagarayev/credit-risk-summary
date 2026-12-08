@@ -1,0 +1,164 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {
+    "text": "Миграция между корзинами просрочки, 01.09 → 01.10",
+    "subtitle": "Доля остатка корзины на 01.09, перешедшая в корзину на 01.10"
+  },
+  "width": 330,
+  "height": 180,
+  "data": {
+    "url": "data/dpd_migration.json"
+  },
+  "transform": [
+    {
+      "calculate": "format(datum.roll_share, '.0%') + ' · ' + datum.loans",
+      "as": "lbl"
+    }
+  ],
+  "encoding": {
+    "y": {
+      "field": "from_bucket",
+      "type": "ordinal",
+      "title": "На 01.09",
+      "sort": [
+        "0",
+        "1-30",
+        "31-90",
+        "90+"
+      ],
+      "axis": {
+        "domain": false,
+        "ticks": false
+      }
+    },
+    "x": {
+      "field": "to_bucket",
+      "type": "ordinal",
+      "title": "На 01.10",
+      "sort": [
+        "0",
+        "1-30",
+        "31-90",
+        "90+",
+        "written_off"
+      ],
+      "axis": {
+        "orient": "top",
+        "labelAngle": 0,
+        "domain": false,
+        "ticks": false,
+        "labelExpr": "datum.value === 'written_off' ? 'списан' : datum.value"
+      }
+    }
+  },
+  "layer": [
+    {
+      "mark": {
+        "type": "rect",
+        "stroke": "#ffffff",
+        "strokeWidth": 2,
+        "cornerRadius": 3
+      },
+      "encoding": {
+        "color": {
+          "field": "roll_share",
+          "type": "quantitative",
+          "title": "Доля",
+          "scale": {
+            "range": [
+              "#cce3fd",
+              "#0e3d7e"
+            ],
+            "domain": [
+              0,
+              1
+            ]
+          },
+          "legend": {
+            "format": ".0%",
+            "orient": "right",
+            "gradientLength": 160
+          }
+        },
+        "tooltip": [
+          {
+            "field": "from_bucket",
+            "title": "Было"
+          },
+          {
+            "field": "to_bucket",
+            "title": "Стало"
+          },
+          {
+            "field": "loans",
+            "title": "Кредитов"
+          },
+          {
+            "field": "from_portfolio_kzt",
+            "title": "Остаток на 01.09, ₸",
+            "format": ",.0f"
+          },
+          {
+            "field": "roll_share",
+            "title": "Доля корзины",
+            "format": ".1%"
+          }
+        ]
+      }
+    },
+    {
+      "mark": {
+        "type": "text",
+        "fontSize": 11
+      },
+      "encoding": {
+        "text": {
+          "field": "lbl"
+        },
+        "color": {
+          "condition": {
+            "test": "datum.roll_share > 0.45",
+            "value": "#ffffff"
+          },
+          "value": "#191919"
+        }
+      }
+    }
+  ],
+  "config": {
+    "font": "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "background": "#ffffff",
+    "view": {
+      "stroke": null
+    },
+    "axis": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "gridColor": "#e7e7e7",
+      "domainColor": "#c2c2c2",
+      "tickColor": "#c2c2c2",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "title": {
+      "color": "#191919",
+      "subtitleColor": "#666666",
+      "fontSize": 14,
+      "subtitleFontSize": 11,
+      "anchor": "start",
+      "fontWeight": 600,
+      "offset": 10
+    },
+    "bar": {
+      "cornerRadiusEnd": 3
+    }
+  }
+}

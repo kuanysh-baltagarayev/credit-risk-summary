@@ -1,0 +1,235 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {
+    "text": "Структура портфеля по просрочке",
+    "subtitle": "млрд ₸, без списанных; реструктуризированные — внутри своих корзин"
+  },
+  "width": 400,
+  "height": 110,
+  "data": {
+    "url": "data/dpd_buckets.json"
+  },
+  "transform": [
+    {
+      "calculate": "slice(datum.report_date,8,10)+'.'+slice(datum.report_date,5,7)+'.'+slice(datum.report_date,0,4)",
+      "as": "date"
+    },
+    {
+      "aggregate": [
+        {
+          "op": "sum",
+          "field": "portfolio_kzt",
+          "as": "kzt"
+        },
+        {
+          "op": "sum",
+          "field": "loans",
+          "as": "loans"
+        }
+      ],
+      "groupby": [
+        "date",
+        "dpd_bucket"
+      ]
+    },
+    {
+      "calculate": "datum.kzt / 1e9",
+      "as": "bn"
+    },
+    {
+      "joinaggregate": [
+        {
+          "op": "sum",
+          "field": "kzt",
+          "as": "total"
+        }
+      ],
+      "groupby": [
+        "date"
+      ]
+    },
+    {
+      "calculate": "datum.kzt / datum.total",
+      "as": "share"
+    },
+    {
+      "calculate": "indexof(['0','1-30','31-90','90+'], datum.dpd_bucket)",
+      "as": "order"
+    }
+  ],
+  "encoding": {
+    "y": {
+      "field": "date",
+      "type": "nominal",
+      "title": null,
+      "axis": {
+        "domain": false,
+        "ticks": false,
+        "labelColor": "#191919",
+        "labelFontSize": 12
+      }
+    },
+    "x": {
+      "field": "bn",
+      "type": "quantitative",
+      "stack": "zero",
+      "title": "млрд ₸",
+      "axis": {
+        "format": ",.0f"
+      }
+    },
+    "order": {
+      "field": "order"
+    }
+  },
+  "layer": [
+    {
+      "mark": {
+        "type": "bar",
+        "stroke": "#ffffff",
+        "strokeWidth": 2,
+        "cornerRadiusEnd": 0,
+        "height": {
+          "band": 0.7
+        }
+      },
+      "encoding": {
+        "color": {
+          "field": "dpd_bucket",
+          "type": "ordinal",
+          "title": "Просрочка, дней",
+          "scale": {
+            "domain": [
+              "0",
+              "1-30",
+              "31-90",
+              "90+"
+            ],
+            "range": [
+              "#84b9f3",
+              "#338ced",
+              "#1b64be",
+              "#0e3d7e"
+            ]
+          },
+          "legend": {
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "date",
+            "title": "Дата"
+          },
+          {
+            "field": "dpd_bucket",
+            "title": "Просрочка"
+          },
+          {
+            "field": "bn",
+            "title": "млрд ₸",
+            "format": ",.1f"
+          },
+          {
+            "field": "share",
+            "title": "Доля",
+            "format": ".1%"
+          },
+          {
+            "field": "loans",
+            "title": "Кредитов"
+          }
+        ]
+      }
+    },
+    {
+      "mark": {
+        "type": "text",
+        "align": "center",
+        "baseline": "middle",
+        "fontSize": 10,
+        "color": "#ffffff",
+        "xOffset": 0
+      },
+      "encoding": {
+        "x": {
+          "field": "bn",
+          "type": "quantitative",
+          "stack": "zero",
+          "bandPosition": 0.5
+        },
+        "text": {
+          "condition": {
+            "test": "datum.dpd_bucket !== '0' && datum.share >= 0.05",
+            "field": "share",
+            "format": ".0%"
+          },
+          "value": ""
+        },
+        "order": {
+          "field": "order"
+        }
+      }
+    },
+    {
+      "transform": [
+        {
+          "filter": "datum.dpd_bucket === '0'"
+        }
+      ],
+      "mark": {
+        "type": "text",
+        "align": "left",
+        "dx": 8,
+        "fontSize": 10,
+        "color": "#0e3d7e"
+      },
+      "encoding": {
+        "x": {
+          "value": 0
+        },
+        "text": {
+          "field": "share",
+          "format": ".0%"
+        }
+      }
+    }
+  ],
+  "config": {
+    "font": "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+    "background": "#ffffff",
+    "view": {
+      "stroke": null
+    },
+    "axis": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "gridColor": "#e7e7e7",
+      "domainColor": "#c2c2c2",
+      "tickColor": "#c2c2c2",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "legend": {
+      "labelColor": "#666666",
+      "titleColor": "#666666",
+      "labelFontSize": 11,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal"
+    },
+    "title": {
+      "color": "#191919",
+      "subtitleColor": "#666666",
+      "fontSize": 14,
+      "subtitleFontSize": 11,
+      "anchor": "start",
+      "fontWeight": 600,
+      "offset": 10
+    },
+    "bar": {
+      "cornerRadiusEnd": 3
+    }
+  }
+}
